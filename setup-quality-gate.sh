@@ -6,7 +6,7 @@
 # Compatible with SonarQube 26.x:
 # - Quality gates are identified by name (not numeric id, changed in SonarQube 10.x+)
 # - SonarQube 26.x generates a random initial admin password; this script resets it to
-#   "admin" via a direct PostgreSQL update so that the team can use admin:admin
+#   the value of SONAR_PASSWORD (from .env) via a direct PostgreSQL update.
 set -euo pipefail
 
 SONAR_URL="${SONAR_URL:-http://localhost:9000}"
@@ -67,12 +67,12 @@ fi
 # with a freshly generated one for the same string "admin" makes the filter
 # treat it as a user-set password and stops blocking API calls.
 # -----------------------------------------------------------------------
-echo "[setup] Resetting admin password to 'admin' via PostgreSQL..."
+echo "[setup] Resetting admin password to the value of SONAR_PASSWORD via PostgreSQL..."
 
-python3 - <<'PYEOF'
+python3 - <<PYEOF
 import hashlib, os, base64, subprocess, sys
 
-password = "admin"
+password = os.environ.get("SONAR_PASSWORD", "admin")
 salt_bytes = os.urandom(20)
 salt_b64   = base64.b64encode(salt_bytes).decode()
 dk         = hashlib.pbkdf2_hmac("sha512", password.encode("utf-8"), salt_bytes, 100000)
